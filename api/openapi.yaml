@@ -1,0 +1,380 @@
+openapi: 3.0.0
+info:
+  title: Запись на звонок
+  version: 0.0.0
+tags: []
+paths:
+  /api/event-types:
+    get:
+      operationId: listEventTypes
+      description: Типы событий в порядке создания.
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/EventType'
+    post:
+      operationId: createEventType
+      description: Создаёт тип события. Повтор id — ошибка поля id, а не конфликт.
+      parameters: []
+      responses:
+        '201':
+          description: The request has succeeded and a new resource has been created as a result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventType'
+        '400':
+          description: 'Тело не JSON или у поля неверный тип: code bad_request.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '422':
+          description: 'Ошибки полей: code validation_failed, все поля разом в fields. У записи 422 ещё и slot_unavailable: начало не даёт слота.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventType'
+  /api/event-types/{id}:
+    get:
+      operationId: getEventType
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventType'
+        '404':
+          description: 'Тип события с таким id не найден: code not_found.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+  /api/event-types/{id}/bookings:
+    post:
+      operationId: createBooking
+      description: Записывает гостя на слот типа события. Пересечение с записью любого типа — conflict; начало не из окна записи — slot_unavailable.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '201':
+          description: The request has succeeded and a new resource has been created as a result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Booking'
+        '400':
+          description: 'Тело не JSON или у поля неверный тип: code bad_request.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '404':
+          description: 'Тип события с таким id не найден: code not_found.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '409':
+          description: 'Слот пересекается с записью любого типа: code conflict.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '422':
+          description: 'Ошибки полей: code validation_failed, все поля разом в fields. У записи 422 ещё и slot_unavailable: начало не даёт слота.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookingInput'
+  /api/event-types/{id}/slots:
+    get:
+      operationId: listSlots
+      description: 14 дней окна записи, первый — сегодня по дате владельца.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Day'
+        '404':
+          description: 'Тип события с таким id не найден: code not_found.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+  /api/upcoming-bookings:
+    get:
+      operationId: listUpcomingBookings
+      description: Записи всех типов, которые ещё не закончились по часам сервера, ближайшая первой. Рабочее время их не отбирает.
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Booking'
+  /api/working-time:
+    get:
+      operationId: getWorkingTime
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkingTime'
+    put:
+      operationId: updateWorkingTime
+      description: Заменяет рабочее время. Неизвестный день в days — bad_request.
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkingTime'
+        '400':
+          description: 'Тело не JSON или у поля неверный тип: code bad_request.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '422':
+          description: 'Ошибки полей: code validation_failed, все поля разом в fields. У записи 422 ещё и slot_unavailable: начало не даёт слота.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkingTimeInput'
+components:
+  schemas:
+    ApiError:
+      type: object
+      required:
+        - code
+        - message
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        fields:
+          type: object
+          additionalProperties:
+            type: string
+          description: 'Только у validation_failed: имя поля JSON → текст ошибки.'
+      description: Ошибка API. Клиент выбирает ветку по code, message — для тех, кто вызывает API напрямую.
+    Booking:
+      type: object
+      required:
+        - start
+        - end
+        - eventType
+        - name
+        - email
+      properties:
+        start:
+          type: string
+          format: date-time
+        end:
+          type: string
+          format: date-time
+        eventType:
+          $ref: '#/components/schemas/EventType'
+        name:
+          type: string
+        email:
+          type: string
+        comment:
+          type: string
+          description: Нет комментария — нет поля.
+      description: 'Запись: слот, занятый гостем. Время — в поясе владельца.'
+    BookingInput:
+      type: object
+      required:
+        - start
+        - name
+        - email
+      properties:
+        start:
+          type: string
+          format: date-time
+          description: Начало слота из окна записи, с любой поправкой RFC 3339. Не начало слота — code slot_unavailable.
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        email:
+          type: string
+          maxLength: 254
+          pattern: ^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(\.[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+$
+          description: Домен не меньше чем из двух частей; кириллица не принимается, регистр сохраняется.
+        comment:
+          type: string
+          maxLength: 500
+          description: Пустой или из одних пробелов считается отсутствующим.
+      description: Данные гостя и выбранный слот. Пробелы по краям полей обрезаются, длина считается после обрезки.
+    Day:
+      type: object
+      required:
+        - date
+        - slots
+      properties:
+        date:
+          type: string
+          format: date
+        slots:
+          type: array
+          items:
+            $ref: '#/components/schemas/Slot'
+          description: Слоты по началу; слотов, которые уже начались, нет.
+      description: День окна записи по дате владельца. У нерабочего дня slots пуст.
+    EventType:
+      type: object
+      required:
+        - id
+        - title
+        - description
+        - durationMinutes
+      properties:
+        id:
+          type: string
+          maxLength: 50
+          pattern: ^[a-z0-9]+(-[a-z0-9]+)*$
+          description: 'Slug: строчные латинские буквы и цифры, дефис только между ними. Пробелы по краям обрезаются.'
+        title:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: Пробелы по краям обрезаются, длина считается после обрезки.
+        description:
+          type: string
+          minLength: 1
+          maxLength: 500
+          description: Пробелы по краям обрезаются, длина считается после обрезки. Переносы строк сохраняются.
+        durationMinutes:
+          type: integer
+          format: int32
+          minimum: 5
+          maximum: 1260
+    Slot:
+      type: object
+      required:
+        - start
+        - end
+        - free
+      properties:
+        start:
+          type: string
+          format: date-time
+        end:
+          type: string
+          format: date-time
+        free:
+          type: boolean
+          description: false — слот пересекается с записью любого типа.
+      description: Интервал под тип события. Время — в поясе владельца, например 2026-12-15T09:00:00-05:00.
+    Weekday:
+      type: string
+      enum:
+        - mon
+        - tue
+        - wed
+        - thu
+        - fri
+        - sat
+        - sun
+    WorkingTime:
+      type: object
+      required:
+        - days
+        - from
+        - to
+        - timeZone
+      properties:
+        days:
+          type: array
+          items:
+            $ref: '#/components/schemas/Weekday'
+          description: Рабочие дни, хотя бы один. Порядок любой, повторы сводятся к одному дню; в ответе дни идут с понедельника.
+        from:
+          type: string
+          pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
+          description: 'Начало рабочих часов: от 03:00 до 23:30, минуты :00 или :30.'
+        to:
+          type: string
+          pattern: ^(([01][0-9]|2[0-3]):[0-5][0-9]|24:00)$
+          description: 'Конец рабочих часов: позже from, не позже 24:00 (конец суток), минуты :00 или :30.'
+        timeZone:
+          type: string
+          description: Часовой пояс владельца, всегда America/New_York.
+      description: 'Рабочее время владельца: одни часы на все рабочие дни, в его часовом поясе.'
+    WorkingTimeInput:
+      type: object
+      required:
+        - days
+        - from
+        - to
+      properties:
+        days:
+          type: array
+          items:
+            $ref: '#/components/schemas/Weekday'
+          description: Рабочие дни, хотя бы один. Порядок любой, повторы сводятся к одному дню; в ответе дни идут с понедельника.
+        from:
+          type: string
+          pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
+          description: 'Начало рабочих часов: от 03:00 до 23:30, минуты :00 или :30.'
+        to:
+          type: string
+          pattern: ^(([01][0-9]|2[0-3]):[0-5][0-9]|24:00)$
+          description: 'Конец рабочих часов: позже from, не позже 24:00 (конец суток), минуты :00 или :30.'

@@ -1,0 +1,123 @@
+amends "hk:/Config.pkl"
+import "hk:/Builtins.pkl"
+
+// Hexlet owns these files and forbids editing them, so text checks that we could not fix skip them
+local hexletFiles = List(".github/workflows/hexlet-check.yml", ".github/workflows/README.md")
+
+local linters = new Mapping<String, Step> {
+  // hexlet-check.yml has a generator header, so jactionlint skips policy rules there (generated-files: skip-policy)
+  ["jactionlint"] = Builtins.jactionlint
+  ["typos"] = (Builtins.typos) { exclude = hexletFiles }
+  ["rumdl"] = (Builtins.rumdl) { exclude = hexletFiles }
+  // Whole project, because rules span files (imports in AGENTS.md); --strict makes warnings fail
+  ["agnix"] = new Step {
+    check = "agnix --strict ."
+  }
+  // CODING_STANDARDS.md: a comment is one line; the reviewer still judges the why. Generated code is not ours to shorten
+  ["comments"] = new Step {
+    glob = List("**/*.go", "**/*.ts", "**/*.tsx", "**/*.js", "**/*.mjs", "**/*.cjs", "**/*.tsp", "**/*.sql", "**/*.toml", "**/*.pkl", "**/*.yml", "**/*.yaml", "**/*.sh", "**/Makefile", "**/Dockerfile", "**/.gitignore", "**/.dockerignore")
+    exclude = hexletFiles + List("frontend/src/client/**", "backend/api/**", "**/node_modules/**")
+    check = "scripts/check-one-line-comments.sh {{files}}"
+  }
+  ["golangci-lint"] = Builtins.golangci_lint
+  // node_modules is per worktree, so frontend steps wait for it and a fresh worktree installs instead of failing
+  ["deps"] = new Step {
+    check = "mise run deps"
+  }
+  ["eslint"] = (Builtins.eslint) {
+    dir = "frontend"
+    prefix = List("npx", "--no", "--")
+    // eslint.config.js already ignores the generated client; passed by name, its files only print "File ignored" warnings
+    exclude = List("src/client/**")
+    depends = "deps"
+  }
+  // -b follows the project references in tsconfig.json; -p on it alone would check nothing
+  ["tsc"] = new Step {
+    dir = "frontend"
+    glob = List("**/*.ts", "**/*.tsx")
+    depends = "deps"
+    check = "npx --no -- tsc -b"
+  }
+}
+
+local tests = new Mapping<String, Step> {
+  ["go-test"] = new Step {
+    dir = "backend"
+    check = "go test ./..."
+  }
+  ["vitest"] = new Step {
+    dir = "frontend"
+    depends = "deps"
+    check = "npx --no -- vitest run"
+  }
+  ["check-generated"] = new Step {
+    depends = "deps"
+    check = "make check-generated"
+  }
+  // install does nothing once this Playwright version's Chromium is downloaded
+  ["playwright"] = new Step {
+    dir = "frontend"
+    depends = "deps"
+    check = "npx --no -- playwright install chromium && npx --no -- playwright test"
+  }
+}
+
+hooks {
+  ["commit-msg"] {
+    steps {
+      // node_modules is per worktree, so a fresh worktree installs it here instead of failing
+      ["commitlint"] = new Step {
+        check = "mise run deps && npx --no -- commitlint --edit {{commit_msg_file}}"
+      }
+    }
+  }
+  ["pre-commit"] {
+    // Check what is staged, not the working tree
+    stash = "git"
+    steps = (linters) {
+      ["betterleaks"] = (Builtins.betterleaks) { scan = "staged" }
+    }
+  }
+  ["pre-push"] {
+    steps = (linters) {
+      ...tests
+      ["betterleaks"] = (Builtins.betterleaks) {
+        scan = "commits"
+        // A branch deletion pushes no commits, and its all-zero to_ref makes betterleaks fail on an invalid range
+        step_condition = "!(to_ref matches '^0+$')"
+      }
+    }
+  }
+  ["check"] {
+    steps = (linters) {
+      ...tests
+      ["betterleaks"] = Builtins.betterleaks
+      ["betterleaks-history"] = new Step {
+        check = "betterleaks git --redact --no-banner"
+      }
+      // On main the range off origin/main is empty (commitlint exits 9), so lint the last commit, where a squash merge lands
+      ["commitlint"] = new Step {
+        check =
+          """
+          set -e
+          count=$(git rev-list --count origin/main..HEAD)
+          if [ "$count" -gt 0 ]; then npx --no -- commitlint --from origin/main --to HEAD; else npx --no -- commitlint --last; fi
+          """
+      }
+    }
+  }
+  // Needs the network and changes without a commit, so it runs weekly in CI and not on every push
+  ["audit"] {
+    steps {
+      ["lychee"] = (Builtins.lychee) { exclude = hexletFiles + List("**/package-lock.json") }
+      ["osv-scanner"] = Builtins.osv_scanner
+    }
+  }
+  ["fix"] {
+    fix = true
+    steps = (linters) {
+      // Hexlet's workflow must not change; typos and rumdl already skip it
+      ["jactionlint"] = (Builtins.jactionlint) { exclude = hexletFiles }
+    }
+  }
+}

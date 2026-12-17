@@ -1,0 +1,5 @@
+version: "2"
+
+run:
+  # Checks in two worktrees (or two agents) at once share one lock: wait for it instead of failing after 5 s
+  allow-serial-runners: true

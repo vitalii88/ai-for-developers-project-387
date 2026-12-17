@@ -1,0 +1,48 @@
+name: check
+
+on:
+  push:
+    # Every branch; tags are left out
+    branches: ["**"]
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        with:
+          version: 2026.12.4
+      # System libraries for the Chromium of the browser test; apt needs sudo, which the check itself does not get
+      - run: mise run deps && mise exec -- npx --no -- playwright install-deps chromium
+        working-directory: frontend
+      - run: mise run check
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+  # Builds and runs the Docker image the way Hexlet does; mise run check leaves it out because it needs a Docker daemon
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        with:
+          version: 2026.12.4
+      - run: mise run check-image
