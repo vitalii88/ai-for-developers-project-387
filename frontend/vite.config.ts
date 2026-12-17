@@ -12,6 +12,8 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     setupFiles: './vitest.setup.mjs',
+    // On a starved CPU a whole test outlasts the default 5 s; also above the 4 s wait in vitest.setup.mjs, whose error says more
+    testTimeout: 20_000,
     // e2e/*.spec.ts are Playwright tests; exclude replaces the defaults, so they are spread in
     exclude: [...configDefaults.exclude, 'e2e/**'],
   },

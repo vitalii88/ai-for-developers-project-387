@@ -1,9 +1,12 @@
-import { cleanup } from '@testing-library/react';
+import { cleanup, configure } from '@testing-library/react';
 import { afterEach, beforeEach, vi } from 'vitest';
 import { client } from './src/client/client.gen.ts';
 
 // A zone west of UTC catches a page that uses the local zone, for a time and for a date (UTC midnight is the day before)
 process.env.TZ = 'America/Los_Angeles';
+
+// CI runs the linters beside the tests, and on a starved CPU a submit and its re-render outlast the default 1000 ms
+configure({ asyncUtilTimeout: 4000 });
 
 // Testing Library cleans up by itself only when Vitest globals are on; they are off here
 afterEach(cleanup);
