@@ -16,7 +16,7 @@ Infer the repo from `git remote -v`; `gh` does this automatically when run insid
 
 ## Issues of the first project
 
-The app was built in [`vitalii88/ai-for-developers-project-386`](https://github.com/vitalii88/ai-for-developers-project-386), and its spec (#44), decision map (#8) and tickets stay there. Read them with `gh issue view <number> -R vitalii88/ai-for-developers-project-386`. Numbers are separate in the two repos: a bare `#<n>` means this repo, so link an issue of the first project by its full URL. Create and change issues only in this repo.
+The app was built in [`vitalii88/ai-for-developers-project-386`](https://github.com/vitalii88/ai-for-developers-project-386), and its [spec](https://github.com/vitalii88/ai-for-developers-project-386/issues/44), [decision map](https://github.com/vitalii88/ai-for-developers-project-386/issues/8) and tickets stay there. Read them with `gh issue view <number> -R vitalii88/ai-for-developers-project-386`. Numbers are separate in the two repos: a bare `#<n>` means this repo, so link an issue of the first project by its full URL. Create and change issues only in this repo.
 
 ## The spec of a stage
 
