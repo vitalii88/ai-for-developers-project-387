@@ -14,6 +14,10 @@ Issues and specs for this repo live as GitHub issues. Use the `gh` CLI for all o
 
 Infer the repo from `git remote -v`; `gh` does this automatically when run inside a clone.
 
+## Issues of the first project
+
+The app was built in [`vitalii88/ai-for-developers-project-386`](https://github.com/vitalii88/ai-for-developers-project-386), and its spec (#44), decision map (#8) and tickets stay there. Read them with `gh issue view <number> -R vitalii88/ai-for-developers-project-386`. Numbers are separate in the two repos: a bare `#<n>` means this repo, so link an issue of the first project by its full URL. Create and change issues only in this repo.
+
 ## The spec of a stage
 
 Before `/implement`, publish the summary the user confirmed at the end of the interview as an issue labelled `ready-for-agent`, and close it from the PR with `Closes #<n>`. `/code-review` then finds the spec for its Spec axis from the commit or PR reference.

@@ -10,7 +10,7 @@
 - `backend/` — Go, стандартный `net/http`. Тесты — `go test`, линтер — golangci-lint.
 - `frontend/` — React, TypeScript, Vite, Mantine. Тесты — Vitest, линтеры — ESLint и `tsc`.
 - Версии всех инструментов закреплены в `mise.toml`.
-- Требования к приложению — текст курса в `docs/course-requirements.md`; сверяйтесь с ним перед каждым этапом. Где курс говорит «решите сами» или молчит, запасной источник — ТЗ в `docs/spec.md`. Принятые решения — в карте решений, Issue #8. Спецификация приложения — Issue #44, тикеты реализации — её sub-issues.
+- Требования к приложению — текст курса в `docs/course-requirements.md`; сверяйтесь с ним перед каждым этапом. Где курс говорит «решите сами» или молчит, запасной источник — ТЗ в `docs/spec.md`. Принятые решения — в карте решений первого проекта, [Issue #8](https://github.com/vitalii88/ai-for-developers-project-386/issues/8). Спецификация приложения — [Issue #44](https://github.com/vitalii88/ai-for-developers-project-386/issues/44), тикеты реализации — её sub-issues.
 - Перед работой над интерфейсом смотрите эталон Хекслета: `docs/agents/hexlet.md`.
 - `mise run dev` запускает в фоне (mise daemons) бэкенд на `localhost:8080` и фронтенд на `localhost:5173`. `mise daemons stop` останавливает их, `mise daemons logs` показывает вывод.
 
@@ -18,7 +18,7 @@
 
 - `mise run check` запускает все проверки; изменение не готово, пока она не проходит. CI запускает ту же команду на каждый push.
 - `mise run check-image` собирает Docker-образ, запускает его и проверяет ответы; CI запускает его на каждый push (job `image`), а `check` его не включает, потому что нужен Docker. Запускайте перед push, если изменили `Dockerfile` или файлы, которые читает сборка образа: фронтенд, `api/`, бэкенд.
-- Выкатка на Render ручная: после мёржа, который меняет приложение, выкатите его через MCP Render и проверьте `mise run e2e-deployed` (README, раздел «Деплой»).
+- Сервис Render пока собирает репозиторий первого проекта, поэтому выкатка не публикует изменения отсюда. Когда сервис подключат к этому репозиторию, выкатка останется ручной: после мёржа, который меняет приложение, выкатите его через MCP Render и проверьте `mise run e2e-deployed` (README, раздел «Деплой»).
 - `mise run audit` проверяет ссылки и известные уязвимости зависимостей. Ему нужна сеть, а результат меняется без коммитов, поэтому CI запускает его раз в неделю, а не на каждый push.
 - После клонирования один раз выполните `mise run setup`: он ставит Node-инструменты и git-хуки (hk).
 - Сообщения коммитов — в формате Conventional Commits (`feat: …`, `fix: …`, `docs: …`); их проверяет commitlint.
@@ -37,7 +37,7 @@
 
 ### Issue tracker
 
-Задачи ведутся в GitHub Issues репозитория `vitalii88/ai-for-developers-project-386`, через `gh` CLI. См. `docs/agents/issue-tracker.md`.
+Задачи ведутся в GitHub Issues репозитория `vitalii88/ai-for-developers-project-387`, через `gh` CLI. Задачи и решения первого проекта остались в `vitalii88/ai-for-developers-project-386`. См. `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 

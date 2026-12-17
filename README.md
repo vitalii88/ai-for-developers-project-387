@@ -1,11 +1,13 @@
-# Календарь звонков
+# Календарь звонков (продолжение)
 
-[![hexlet-check](https://github.com/vitalii88/ai-for-developers-project-386/actions/workflows/hexlet-check.yml/badge.svg)](https://github.com/vitalii88/ai-for-developers-project-386/actions)
+[![hexlet-check](https://github.com/vitalii88/ai-for-developers-project-387/actions/workflows/hexlet-check.yml/badge.svg)](https://github.com/vitalii88/ai-for-developers-project-387/actions)
 
-Разработайте совместно с ИИ сервис для бронирования календаря
+Интегрируйте работу агентов в GitHub проект
 
 Учебный проект Хекслета: <https://ru.hexlet.io/programs/ai-for-developers>
 Как это должно работать: <https://files.hexlet.app/a/2ipc5m>
+
+Продолжение проекта [«Календарь звонков»](https://github.com/vitalii88/ai-for-developers-project-386): работа начата с его версии [v0.1.1](https://github.com/vitalii88/ai-for-developers-project-386/releases/tag/v0.1.1). Там остались история коммитов, [спецификация](https://github.com/vitalii88/ai-for-developers-project-386/issues/44), [карта решений](https://github.com/vitalii88/ai-for-developers-project-386/issues/8) и тикеты.
 
 ## Стек
 
@@ -20,8 +22,8 @@
 Нужны [mise](https://mise.jdx.dev) и, для образа, Docker. Остальные инструменты mise ставит сам по версиям из `mise.toml`.
 
 ```bash
-git clone https://github.com/vitalii88/ai-for-developers-project-386.git
-cd ai-for-developers-project-386
+git clone https://github.com/vitalii88/ai-for-developers-project-387.git
+cd ai-for-developers-project-387
 mise trust
 mise install
 mise run setup
@@ -49,7 +51,7 @@ docker run --rm -p 8080:8080 call-booking
 
 Публичная ссылка: <https://call-booking-ziro.onrender.com>
 
-Render собирает образ из `Dockerfile` ветки `main` и запускает его как бесплатный веб-сервис. Порт сервер берёт из `PORT`.
+По ссылке работает приложение из первого проекта: Render собирает образ из `Dockerfile` ветки `main` [его репозитория](https://github.com/vitalii88/ai-for-developers-project-386) и запускает его как бесплатный веб-сервис. Изменения из этого репозитория появятся там только после того, как сервис подключат к нему; до этого запускайте их локально (раздел «Использование»). Порт сервер берёт из `PORT`.
 
 Выкатка ручная. Сервис подключён к Render по публичному адресу репозитория, без подключения GitHub к Render, а для таких сервисов Render не выкатывает новые коммиты сам. После мёржа, который меняет приложение, выкатку запускает агент через MCP-сервер Render (`trigger_deploy`) или владелец кнопкой Manual Deploy в дашборде.
 
