@@ -1,0 +1,18 @@
+# Link audit (mise run audit). Each exclusion is a false positive, not a broken link.
+
+# Dev and test addresses in the frontend configs: nothing listens there during the audit
+exclude_loopback = true
+
+exclude = [
+  # Render MCP endpoint in .mcp.json answers 401 without the API key
+  '^https://mcp\.render\.com/mcp$',
+  # Part of a regex in _typos.toml (https://github\.com), not a link
+  '^https://github/$',
+]
+
+exclude_path = [
+  # Test data: lychee reads the sample emails as file paths
+  '(^|/)api/validation-cases\.json$',
+  # This file: lychee reads the patterns above as links
+  '(^|/)lychee\.toml$',
+]
