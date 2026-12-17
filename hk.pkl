@@ -109,7 +109,8 @@ hooks {
   // Needs the network and changes without a commit, so it runs weekly in CI and not on every push
   ["audit"] {
     steps {
-      ["lychee"] = (Builtins.lychee) { exclude = hexletFiles + List("**/package-lock.json") }
+      // Generators write the links in generated code, so a broken one there is not ours to fix
+      ["lychee"] = (Builtins.lychee) { exclude = hexletFiles + List("**/package-lock.json", "frontend/src/client/**", "backend/api/**") }
       ["osv-scanner"] = Builtins.osv_scanner
     }
   }
