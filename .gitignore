@@ -1,0 +1,5 @@
+.claude/worktrees/
+.idea/
+node_modules/
+# SQLite database of the backend that mise run dev starts
+/backend/data/

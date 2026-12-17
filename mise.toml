@@ -1,0 +1,98 @@
+# 2026.11.x fails the GitHub attestation check for rumdl; CI pins the same version in check.yml and audit.yml
+min_version = "2026.12.4"
+
+[settings]
+experimental = true # mise daemons
+
+[tools]
+betterleaks = "1.10.1"
+go = "1.27.4" # the Dockerfile pins the same version
+golangci-lint = "2.15.0"
+hk = "2.15.0"
+jactionlint = "2.7.1"
+lychee = "0.24.2"
+node = "26.14.0" # commitlint and the frontend; the Dockerfile pins the same version
+osv-scanner = "2.7.1"
+pitchfork = "2.37.0" # runs mise daemons
+rumdl = "0.3.11"
+shellcheck = "0.12.0" # jactionlint runs it on `run:` scripts
+typos = "1.53.0"
+"github:agent-sh/agnix" = "0.65.1"
+
+[tasks.deps]
+description = "Install the Node packages pinned in package-lock.json (root tools and frontend)"
+run = [
+  "npm ci --no-audit --no-fund --ignore-scripts",
+  "npm ci --no-audit --no-fund --ignore-scripts --prefix frontend",
+]
+sources = ["package.json", "package-lock.json", "frontend/package.json", "frontend/package-lock.json"]
+outputs = ["node_modules/.package-lock.json", "frontend/node_modules/.package-lock.json"]
+
+[daemons.backend]
+run = "cd backend && exec go run ."
+ready_port = 8080
+
+[daemons.frontend]
+run = "cd frontend && exec npx --no -- vite --port 5173 --strictPort"
+# Vite may listen on ::1 only, which ready_port does not see; no scheme in the URL, so the link audit skips it
+ready_cmd = "curl -sf -o /dev/null localhost:5173"
+
+[tasks.dev]
+description = "Start the backend (:8080) and frontend (:5173) in the background; mise daemons stop stops them"
+depends = ["deps"]
+run = "mise daemons start"
+
+[tasks.generate]
+description = "Regenerate OpenAPI, the TS client and the Go server code from the TypeSpec contract"
+depends = ["deps"]
+run = "make generate"
+
+[tasks.setup]
+description = "Install the Node tools and the git hooks"
+depends = ["deps"]
+run = "hk install --mise"
+
+[tasks.check]
+description = "Run every check; CI runs exactly this"
+depends = ["deps"]
+run = "hk check --all"
+
+[tasks.check-image]
+description = "Build the Docker image, run it and check its answers; needs a Docker daemon, so mise run check leaves it out"
+run = '''
+tag=call-booking-check:$$
+cid=
+# Remove the container and the image whatever happens; on failure show the server log first
+trap 'rc=$?; set +ex; if [ -n "$cid" ]; then [ $rc -eq 0 ] || docker logs "$cid"; docker rm -f "$cid" >/dev/null; fi; docker image rm "$tag" >/dev/null 2>&1; exit $rc' EXIT
+trap 'exit 130' INT TERM
+docker build -t "$tag" .
+set -x
+# PORT is not the default 8080, so a server that ignores it fails; the host port is any free one
+cid=$(docker run -d -e PORT=3000 -p 127.0.0.1::3000 "$tag")
+url=http://$(docker port "$cid" 3000)
+# Until the server listens, the published port may reset connections: retry until any HTTP answer
+curl -s --retry 30 --retry-all-errors --retry-delay 1 -o /dev/null "$url/"
+test "$(curl -s -o /dev/null -w '%{http_code}' "$url/")" = 200
+curl -sf "$url/book" | grep -q '<div id="root"></div>'
+test "$(curl -s -o /dev/null -w '%{http_code}' "$url/api/no-such-thing")" = 404
+'''
+
+[tasks.e2e-deployed]
+description = "Run the guest-and-owner and conflict e2e specs against the deployed service; they create fixed event types, so run once per fresh deploy"
+depends = ["deps"]
+dir = "frontend"
+env = { E2E_BASE_URL = "https://call-booking-ziro.onrender.com" }
+run = '''
+# A sleeping free service answers its first request after about a minute
+curl -sf --retry 6 --retry-all-errors --retry-delay 10 --max-time 180 -o /dev/null "$E2E_BASE_URL/"
+npx --no -- playwright install chromium
+npx --no -- playwright test full-path conflict
+'''
+
+[tasks.audit]
+description = "Check links and known vulnerabilities; needs the network, so CI runs it weekly"
+run = "hk run audit --all"
+
+[tasks.fix]
+description = "Apply the safe autofixes"
+run = "hk fix --all"

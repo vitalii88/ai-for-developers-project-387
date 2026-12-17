@@ -1,0 +1,10 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/oapi-codegen/oapi-codegen/v2.9.0/configuration-schema.json
+package: api
+# No output: here, because it would override the -o that the Makefile passes
+generate:
+  std-http-server: true
+  strict-server: true
+  models: true
+output-options:
+  # ApiError backs the catch-all 404 and the error handlers even where no operation lists an error status
+  skip-prune: true

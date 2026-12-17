@@ -1,0 +1,25 @@
+name: release-please
+
+on:
+  push:
+    branches: [main]
+
+permissions: {}
+
+# Queued, not cancelled: a run stopped after tagging but before relabelling the release PR fails the next run
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Opens and updates the release PR, labels it, then tags and publishes the release once it is merged
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    steps:
+      # Reads release-please-config.json and .release-please-manifest.json from the repository root
+      - uses: googleapis/release-please-action@551209b7dd10cb61b2fbcdce28aa097d1e689759 # v5.0.3

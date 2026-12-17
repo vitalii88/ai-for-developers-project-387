@@ -1,0 +1,11 @@
+[MD013]
+# Prose is written one line per paragraph here; headings, code blocks and quotes still stop at 80
+paragraphs = false
+
+[MD033]
+# README keeps the collapsible block from Hexlet's template
+allowed-elements = ["details", "summary"]
+
+[per-file-ignores]
+# release-please writes CHANGELOG.md with two blank lines before each section, and rewrites it on every release
+"CHANGELOG.md" = ["MD012"]

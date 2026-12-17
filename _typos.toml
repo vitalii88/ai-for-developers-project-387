@@ -1,0 +1,4 @@
+# release-please links each CHANGELOG entry to its commit by a 7-character SHA, which typos reads as words
+[type.changelog]
+extend-glob = ["CHANGELOG.md"]
+extend-ignore-re = ['\[[0-9a-f]{7}\]\(https://github\.com/[^)]+/commit/[0-9a-f]{40}\)']

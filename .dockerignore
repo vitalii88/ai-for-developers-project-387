@@ -1,0 +1,9 @@
+# Host node_modules would replace the image's npm ci with binaries built for the host system
+**/node_modules
+# Local build output, test output and the dev database
+frontend/dist
+frontend/test-results
+backend/data
+# Not needed by the build; .claude holds every worktree of the main checkout
+.git
+.claude
