@@ -775,7 +775,7 @@ test('the confirmation shows the phone as plain text without a tel link, and wit
   await screen.findByRole('heading', { level: 1, name: 'Запись подтверждена. До встречи!' })
   screen.getByText('+1 555 123-4567')
   expect(screen.queryByRole('link', { name: '+1 555 123-4567' })).toBeNull()
-  expect(document.querySelector('a[href^="tel:"]')).toBeNull()
+  expect(screen.getAllByRole('link').some((link) => link.getAttribute('href')?.startsWith('tel:'))).toBe(false)
 })
 
 test('the confirmation without a phone keeps its former text and has no tel link', async () => {
@@ -786,7 +786,7 @@ test('the confirmation without a phone keeps its former text and has no tel link
 
   await screen.findByRole('heading', { level: 1, name: 'Запись подтверждена. До встречи!' })
   screen.getByText('Анна, anna@example.com')
-  expect(document.querySelector('a[href^="tel:"]')).toBeNull()
+  expect(screen.getAllByRole('link').some((link) => link.getAttribute('href')?.startsWith('tel:'))).toBe(false)
 })
 
 test('a bad phone shows under the field on submit and sends nothing until fixed', async () => {
@@ -1057,7 +1057,33 @@ test('an upcoming booking card shows the type, the New York date and time, the g
   expect(within(cards[1]).getByRole('link', { name: 'boris@example.com' }).getAttribute('href')).toBe(
     'mailto:boris@example.com',
   )
+  expect(screen.getAllByRole('link').some((link) => link.getAttribute('href')?.startsWith('tel:'))).toBe(false)
   // Once under the heading, not on every card
   screen.getByText('Время указано по Нью-Йорку')
   expect(within(screen.getByRole('main')).queryAllByRole('button')).toEqual([])
+})
+
+test('an upcoming booking card shows the phone next to the email as a tel link with a cleaned address and the guest text', async () => {
+  const withPlus: Booking = {
+    ...booked,
+    name: 'Анна',
+    phone: '+1 (555) 123-45-67',
+  }
+  const withoutPlus: Booking = {
+    ...booked,
+    start: '2026-12-15T09:00:00-05:00',
+    end: '2026-12-15T09:30:00-05:00',
+    name: 'Борис',
+    email: 'boris@example.com',
+    phone: '8 (999) 123-45-67',
+  }
+  respond(200, [withPlus, withoutPlus])
+  renderAt('/admin')
+
+  const cards = await screen.findAllByRole('listitem')
+  expect(within(cards[0]).getByRole('link', { name: '+1 (555) 123-45-67' }).getAttribute('href')).toBe('tel:+15551234567')
+  expect(within(cards[1]).getByRole('link', { name: '8 (999) 123-45-67' }).getAttribute('href')).toBe('tel:89991234567')
+  expect(cards[0].textContent).toBe(
+    'Знакомство, 30 мин' + 'понедельник, 14 декабря' + '23:30–00:00' + 'Анна' + 'anna@example.com' + '+1 (555) 123-45-67' + 'Обсудить проект.',
+  )
 })

@@ -4,6 +4,12 @@ import BookedSlot from './BookedSlot'
 import type { Booking } from './client'
 import MainHeading from './MainHeading'
 
+// Tel addresses keep only digits and a leading plus; the visible text stays as the guest entered it
+function telHref(phone: string) {
+  const digits = phone.replace(/\D/g, '')
+  return `tel:${phone.startsWith('+') ? '+' : ''}${digits}`
+}
+
 export default function UpcomingBookingsPage() {
   const bookings = useLoaderData<Booking[]>()
 
@@ -34,6 +40,7 @@ export default function UpcomingBookingsPage() {
                 <Anchor href={`mailto:${booking.email}`}>
                   {booking.email}
                 </Anchor>
+                {booking.phone && <Anchor href={telHref(booking.phone)}>{booking.phone}</Anchor>}
                 {/* pre-line keeps the guest's line breaks; gray.7, not dimmed, for WCAG AA on white */}
                 {booking.comment && (
                   <Text c="gray.7" style={{ whiteSpace: 'pre-line' }}>
