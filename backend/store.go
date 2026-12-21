@@ -144,7 +144,7 @@ func loadBookedTime(ctx context.Context, q querier, now time.Time) ([]interval, 
 // end_time > now, as in loadBookedTime: a booking under way still takes its time, so it is still upcoming
 func loadUpcomingBookings(ctx context.Context, q querier, now time.Time) ([]api.Booking, error) {
 	rows, err := q.QueryContext(ctx, `
-		SELECT b.start_time, b.end_time, b.name, b.email, b.comment, t.id, t.title, t.description, t.duration_minutes
+		SELECT b.start_time, b.end_time, b.name, b.email, b.phone, b.comment, t.id, t.title, t.description, t.duration_minutes
 		FROM bookings b JOIN event_types t ON t.id = b.event_type_id
 		WHERE b.end_time > ? ORDER BY b.start_time`, now.Unix())
 	if err != nil {
@@ -157,7 +157,7 @@ func loadUpcomingBookings(ctx context.Context, q querier, now time.Time) ([]api.
 		var b api.Booking
 		var start, end int64
 		t := &b.EventType
-		if err := rows.Scan(&start, &end, &b.Name, &b.Email, &b.Comment, &t.Id, &t.Title, &t.Description, &t.DurationMinutes); err != nil {
+		if err := rows.Scan(&start, &end, &b.Name, &b.Email, &b.Phone, &b.Comment, &t.Id, &t.Title, &t.Description, &t.DurationMinutes); err != nil {
 			return nil, err
 		}
 		b.Start, b.End = time.Unix(start, 0).In(ownerLocation), time.Unix(end, 0).In(ownerLocation)
@@ -181,8 +181,8 @@ func saveWorkingTime(ctx context.Context, q querier, w api.WorkingTimeInput) err
 // saveBooking writes b with its end; the caller validates b and checks its slot first
 func saveBooking(ctx context.Context, q querier, eventTypeID string, b api.BookingInput, end time.Time) error {
 	_, err := q.ExecContext(ctx,
-		"INSERT INTO bookings (start_time, end_time, event_type_id, name, email, comment) VALUES (?, ?, ?, ?, ?, ?)",
-		b.Start.Unix(), end.Unix(), eventTypeID, b.Name, b.Email, b.Comment)
+		"INSERT INTO bookings (start_time, end_time, event_type_id, name, email, phone, comment) VALUES (?, ?, ?, ?, ?, ?, ?)",
+		b.Start.Unix(), end.Unix(), eventTypeID, b.Name, b.Email, b.Phone, b.Comment)
 	return err
 }
 

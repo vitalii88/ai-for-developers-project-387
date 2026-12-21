@@ -22,6 +22,7 @@ type booking struct {
 	Start, End  string
 	EventType   api.EventType
 	Name, Email string
+	Phone       *string
 	Comment     *string
 }
 
@@ -196,6 +197,92 @@ func TestBookingWithoutACommentHasNoCommentField(t *testing.T) {
 				http.StatusCreated, &got)
 			if c, ok := got["comment"]; ok {
 				t.Fatalf("comment %s, want no comment field", c)
+			}
+		})
+	}
+}
+
+func TestBookingWithPhoneReturnsTheTrimmedPhoneForEveryEventType(t *testing.T) {
+	srv, _ := startServer(t, t.TempDir())
+	createType(t, srv, "hour", 60)
+
+	for _, tc := range []struct {
+		eventTypeID, start string
+		want               string
+	}{
+		{"intro-call", "2026-12-14T10:00:00-05:00", "+1 555 123-4567"},
+		{"hour", "2026-12-14T11:00:00-05:00", "8 (999) 123-45-67"},
+	} {
+		t.Run(tc.eventTypeID, func(t *testing.T) {
+			var got booking
+			post(t, bookingsURL(srv, tc.eventTypeID),
+				`{"start": "`+tc.start+`", "name": "Анна", "email": "anna@example.com", "phone": "  `+tc.want+`  "}`,
+				http.StatusCreated, &got)
+			if got.Phone == nil || *got.Phone != tc.want {
+				t.Fatalf("phone %v, want %q", got.Phone, tc.want)
+			}
+		})
+	}
+}
+
+func TestBookingWithBadPhoneIsAFieldErrorBeforeTheSlotAndConflictChecks(t *testing.T) {
+	srv, _ := startServer(t, t.TempDir())
+	bookAt(t, srv, "intro-call", "2026-12-14T10:00:00-05:00")
+
+	for name, start := range map[string]string{
+		"on a busy slot":                "2026-12-14T10:00:00-05:00",
+		"at a start that gives no slot": "2026-12-14T10:15:00-05:00",
+	} {
+		t.Run(name, func(t *testing.T) {
+			got := postError(t, bookingsURL(srv, "intro-call"),
+				`{"start": "`+start+`", "name": " ", "email": "anna@localhost", "phone": "12-34"}`, http.StatusUnprocessableEntity)
+
+			want := map[string]string{
+				"name":  "Введите имя, до 100 символов",
+				"email": "Введите email вида name@example.com",
+				"phone": "Введите телефон, например +1 555 123-4567",
+			}
+			if got.Code != "validation_failed" || got.Fields == nil || !maps.Equal(*got.Fields, want) {
+				t.Fatalf("got %+v, want validation_failed with fields %v", got, want)
+			}
+		})
+	}
+}
+
+func TestBookingWithAValidPhoneOnABusySlotIsAConflictWithoutASecondBooking(t *testing.T) {
+	srv, db := startServer(t, t.TempDir())
+	bookAt(t, srv, "intro-call", "2026-12-14T10:00:00-05:00")
+
+	got := postError(t, bookingsURL(srv, "intro-call"),
+		`{"start": "2026-12-14T10:00:00-05:00", "name": "Анна", "email": "anna@example.com", "phone": "+1 555 123-4567"}`,
+		http.StatusConflict)
+	if got.Code != "conflict" {
+		t.Fatalf("code %q, want conflict", got.Code)
+	}
+	var rows int
+	if err := db.QueryRow("SELECT COUNT(*) FROM bookings").Scan(&rows); err != nil {
+		t.Fatal(err)
+	}
+	if rows != 1 {
+		t.Fatalf("%d bookings in the database, want 1", rows)
+	}
+}
+
+func TestBookingWithoutAPhoneHasNoPhoneField(t *testing.T) {
+	srv, _ := startServer(t, t.TempDir())
+
+	for start, phone := range map[string]string{
+		"2026-12-14T10:00:00-05:00": `"phone": "",`,
+		"2026-12-14T11:00:00-05:00": `"phone": "   ",`,
+		"2026-12-14T12:00:00-05:00": ``,
+	} {
+		t.Run(phone, func(t *testing.T) {
+			var got map[string]json.RawMessage
+			post(t, bookingsURL(srv, "intro-call"),
+				`{"start": "`+start+`", `+phone+` "name": "Анна", "email": "anna@example.com"}`,
+				http.StatusCreated, &got)
+			if p, ok := got["phone"]; ok {
+				t.Fatalf("phone %s, want no phone field", p)
 			}
 		})
 	}
