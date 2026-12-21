@@ -30,7 +30,7 @@ jobs:
         with:
           node-version: 24.x
 
-      # Pinned to the same version as in opencode.yml; change both together
+      # Pinned to the same version as in opencode.yml and opencode-review.yml; change them together
       - name: Install OpenCode
         timeout-minutes: 3
         run: npm install --global @opencode/cli@2.5.1 # jactionlint ignore=adhoc-packages
