@@ -103,6 +103,14 @@ docker run --rm -p 8080:8080 call-booking
 
 Текущий прогон останавливает Cancel workflow на странице прогона, будущие отключает Disable workflow на странице воркфлоу. Уже отправленный запрос провайдер может довести до конца по своим правилам.
 
+### Если агент не ответил
+
+Посмотрите лог прогона `opencode` на вкладке Actions. Частые ошибки:
+
+- `Model unavailable` — проверьте, что секрет `OPENCODE_API_KEY` задан, на балансе есть деньги и модель включена в API › Models на [opencode.ai/console](https://opencode.ai/console).
+- `Reconnect OpenCode Console` и `401` — выпустите новый ключ и замените значение секрета `OPENCODE_API_KEY`.
+- `402` — пополните баланс в Billing.
+
 ---
 
 <details>
