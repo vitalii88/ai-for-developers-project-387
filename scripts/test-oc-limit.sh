@@ -30,6 +30,7 @@ expect() {
 expect admitted "the third command" 12 1 "#7 null 12 1, #7 success 11 1, #7 success 10 1"
 expect refused "the fourth command" 13 1 "#7 null 13 1, #7 success 12 1, #7 success 11 1, #7 success 10 1"
 expect admitted "ordinary comments and strangers are skipped runs" 14 1 "#7 null 14 1, #7 skipped 13 1, #7 skipped 12 1, #7 skipped 11 1, #7 success 10 1"
+expect admitted "a comment that is no command, while its run is not skipped yet" 13 1 "#7 null 13 1, comment null 12 1, #7 success 11 1, #7 success 10 1"
 expect refused "cancelled and failed runs spend attempts" 13 1 "#7 null 13 1, #7 cancelled 12 1, #7 failure 11 1, #7 cancelled 10 1"
 expect admitted "runs of another pull request" 14 1 "#7 null 14 1, #70 success 13 1, #8 success 12 1, #8 success 11 1, #7 success 10 1"
 expect refused "a re-run spends an attempt" 12 1 "#7 null 12 1, #7 success 11 2, #7 success 10 1"

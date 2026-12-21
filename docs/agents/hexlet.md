@@ -10,4 +10,4 @@
 
 ## Проверка `hexlet-check`
 
-На push `.github/workflows/hexlet-check.yml` тесты не запускает, в логе: `Tests will run during review step`. Тесты Хекслета идут на ревью проекта, поэтому зелёный статус PR определяет наш `check`.
+На push `.github/workflows/hexlet-check.yml` тесты не запускает, в логе: `Tests will run during review step`. Тесты Хекслета идут на ревью проекта, поэтому зелёный `hexlet-check` о коде ничего не говорит: смотрите на наш `check`.

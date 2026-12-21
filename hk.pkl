@@ -110,7 +110,7 @@ hooks {
       }
     }
   }
-  // Needs the network and changes without a commit, so it runs weekly in CI and not on every push
+  // Needs the network and changes without a commit, so it runs weekly in CI and not on every pull request
   ["audit"] {
     steps {
       // Generators write the links in generated code, so a broken one there is not ours to fix

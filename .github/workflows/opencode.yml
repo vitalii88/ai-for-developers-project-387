@@ -1,6 +1,10 @@
 name: opencode
-# Only the number: the limit job finds the runs of one pull request by this name, which the run history does not store otherwise
-run-name: "#${{ github.event.issue.number || github.event.pull_request.number }}"
+# The limit job finds the runs of a pull request by this name; same condition as its if, so a comment that is no command never counts
+run-name: >-
+  ${{ github.event.comment.user.login == github.repository_owner &&
+  github.event.comment.user.type != 'Bot' &&
+  (startsWith(github.event.comment.body, '/oc') || startsWith(github.event.comment.body, '/opencode')) &&
+  format('#{0}', github.event.issue.number || github.event.pull_request.number) || 'comment' }}
 
 # The OpenCode agent answers /oc and /opencode in issues and pull requests; README.md, section «Агент в GitHub»
 on:
@@ -119,18 +123,18 @@ jobs:
         with:
           version: 2026.12.4
 
-      # The same as in check.yml, so mise run generate and every test, the browser ones too, work for the agent
+      # The same as in the browser job of check.yml, so mise run generate and every test, the browser ones too, work for the agent
       - name: Install project dependencies
-        run: mise run deps && mise exec -- npx --no -- playwright install-deps chromium
+        run: mise run deps && mise exec -- npx --no -- playwright install --with-deps chromium
         working-directory: frontend
 
       # Not hk install: it also adds pre-push, which repeats every test
-      - name: Check commit messages before a push
+      - name: Install the commit-msg hook
         run: |
           printf '#!/bin/sh\nexec mise exec -- hk run commit-msg --from-hook "$@"\n' > .git/hooks/commit-msg
           chmod +x .git/hooks/commit-msg
 
-      # Pushes go with the agent's token, so CI runs on its branches; the helper reads it from the agent step's environment
+      # Pushes go with the agent's token, so CI runs on its pull requests; the helper reads it from the agent step's environment
       - name: Configure git
         run: |
           git config --global user.name "opencode-agent"
@@ -216,7 +220,7 @@ jobs:
             limit_exhausted) text="три запуска на этот PR израсходованы, модель не вызывалась" ;;
             timeout) text="агент не уложился в отведённое время, работа могла остаться незаконченной" ;;
             agent_failed) text="агент завершился с ошибкой, работа могла остаться незаконченной" ;;
-            *) text="прогон остановился до запуска агента; повторять его нужно через Re-run all jobs, иначе предел не пересчитывается" ;;
+            *) text="прогон прервался не из-за ответа агента: установка, раннер, подсчёт попыток или PR из fork; подробности в логе, повторять через Re-run all jobs" ;;
           esac
           sha=$GITHUB_SHA
           if [ -n "$PR_URL" ]; then sha=$(gh pr view "$NUMBER" --repo "$GITHUB_REPOSITORY" --json headRefOid --jq .headRefOid); fi
