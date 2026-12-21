@@ -688,9 +688,10 @@ async function chooseLateSlot() {
   fireEvent.click(button(lateSlot))
 }
 
-function fillGuest(name: string, email: string, comment: string) {
+function fillGuest(name: string, email: string, comment: string, phone = '') {
   type('Имя', name)
   type('Email', email)
+  type('Телефон', phone)
   type('Комментарий', comment)
 }
 
@@ -720,13 +721,26 @@ test('a chosen free slot opens the form, which sends the slot and the guest data
   })
   await chooseLateSlot()
 
-  screen.getByRole('textbox', { name: 'Комментарий', description: 'Необязательно. О чём хотите поговорить?' })
-  fillGuest('  Анна ', 'anna@example.com', 'Обсудить проект.')
+  const phone = screen.getByRole('textbox', {
+    name: 'Телефон',
+    description: 'Необязательно. Например, +1 555 123-4567',
+  })
+  const email = screen.getByRole('textbox', { name: 'Email' })
+  const comment = screen.getByRole('textbox', { name: 'Комментарий', description: 'Необязательно. О чём хотите поговорить?' })
+  expect(email.compareDocumentPosition(phone) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  expect(phone.compareDocumentPosition(comment) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  fillGuest('  Анна ', 'anna@example.com', 'Обсудить проект.', '  +1 555 123-4567  ')
   fireEvent.click(button('Записаться'))
 
   await screen.findByRole('heading', { level: 1, name: 'Запись подтверждена. До встречи!' })
   expect(sent).toEqual([
-    { start: '2026-12-15T04:30:00Z', name: '  Анна ', email: 'anna@example.com', comment: 'Обсудить проект.' },
+    {
+      start: '2026-12-15T04:30:00Z',
+      name: '  Анна ',
+      email: 'anna@example.com',
+      phone: '  +1 555 123-4567  ',
+      comment: 'Обсудить проект.',
+    },
   ])
 })
 
@@ -749,6 +763,86 @@ test('the success screen replaces the page and shows what the server saved, in N
   expect(screen.queryByText('Обсудить проект.')).toBeNull()
   expect(screen.queryByText(introCall.description)).toBeNull()
   expect(screen.queryByRole('button', { name: monday })).toBeNull()
+})
+
+test('the confirmation shows the phone as plain text without a tel link, and without phone there is no such row', async () => {
+  const withPhone: Booking = { ...booked, phone: '+1 555 123-4567' }
+  serveBookingForm(() => Response.json(withPhone, { status: 201 }), window14AfterBooking)
+  await chooseLateSlot()
+  fillGuest('Анна', 'anna@example.com', 'Обсудить проект.', '+1 555 123-4567')
+  fireEvent.click(button('Записаться'))
+
+  await screen.findByRole('heading', { level: 1, name: 'Запись подтверждена. До встречи!' })
+  screen.getByText('+1 555 123-4567')
+  expect(screen.queryByRole('link', { name: '+1 555 123-4567' })).toBeNull()
+  expect(document.querySelector('a[href^="tel:"]')).toBeNull()
+})
+
+test('the confirmation without a phone keeps its former text and has no tel link', async () => {
+  serveBookingForm(() => Response.json(booked, { status: 201 }), window14AfterBooking)
+  await chooseLateSlot()
+  fillGuest('Анна', 'anna@example.com', 'Обсудить проект.')
+  fireEvent.click(button('Записаться'))
+
+  await screen.findByRole('heading', { level: 1, name: 'Запись подтверждена. До встречи!' })
+  screen.getByText('Анна, anna@example.com')
+  expect(document.querySelector('a[href^="tel:"]')).toBeNull()
+})
+
+test('a bad phone shows under the field on submit and sends nothing until fixed', async () => {
+  const sent: BookingInput[] = []
+  const requests = serveBookingForm((body) => {
+    sent.push(body)
+    return Response.json(booked, { status: 201 })
+  })
+  await chooseLateSlot()
+  fillGuest('Анна', 'anna@example.com', 'Обсудить проект.', '12-34')
+
+  fireEvent.click(button('Записаться'))
+
+  screen.getByRole('textbox', { name: 'Телефон', description: /Введите телефон, например \+1 555 123-4567/ })
+  expect(sent).toEqual([])
+  expect(requests).toEqual(['GET /api/event-types/intro-call', 'GET /api/event-types/intro-call/slots'])
+
+  type('Телефон', '+1 555 123-4567')
+  expect(screen.queryByText('Введите телефон, например +1 555 123-4567')).toBeNull()
+  expect(screen.queryByRole('textbox', { name: 'Телефон', description: /Введите/ })).toBeNull()
+})
+
+test('a phone field error from the server shows under the field and keeps the input until changed', async () => {
+  const phoneError = 'Введите телефон, например +1 555 123-4567'
+  serveBookingForm(() =>
+    Response.json(
+      { code: 'validation_failed', message: 'Проверьте поля', fields: { phone: phoneError } } satisfies ApiError,
+      { status: 422 },
+    ),
+  )
+  await chooseLateSlot()
+  fillGuest('Анна', 'anna@example.com', 'Обсудить проект.', '+7 999 000-00-00')
+
+  fireEvent.click(button('Записаться'))
+
+  await screen.findByRole('textbox', { name: 'Телефон', description: new RegExp(phoneError.replace(/[.+]/g, '\\$&')) })
+  expect(fieldValue('Телефон')).toBe('+7 999 000-00-00')
+  expect(fieldValue('Имя')).toBe('Анна')
+
+  type('Телефон', '+7 999 000-00-01')
+  expect(screen.queryByText(phoneError)).toBeNull()
+})
+
+test('a refusal keeps the phone in the form and does not turn into a confirmation', async () => {
+  serveBookingForm(
+    () => Response.json({ code: 'conflict', message: 'Сообщение сервера' } satisfies ApiError, { status: 409 }),
+    window14AfterBooking,
+  )
+  await chooseLateSlot()
+  fillGuest('Анна', 'anna@example.com', 'Обсудить проект.', '+1 555 123-4567')
+
+  fireEvent.click(button('Записаться'))
+
+  expect((await screen.findByRole('alert')).textContent).toContain('уже заняли')
+  expect(screen.queryByRole('heading', { level: 1, name: 'Запись подтверждена. До встречи!' })).toBeNull()
+  expect(fieldValue('Телефон')).toBe('+1 555 123-4567')
 })
 
 test('«Записаться ещё» returns to the re-read slots of the same day, with no slot chosen and an empty form', async () => {

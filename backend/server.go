@@ -153,7 +153,7 @@ func (s server) CreateBooking(ctx context.Context, req api.CreateBookingRequestO
 		return nil, err
 	}
 	return api.CreateBooking201JSONResponse{
-		Start: b.Start.In(ownerLocation), End: end.In(ownerLocation), EventType: t, Name: b.Name, Email: b.Email, Comment: b.Comment,
+		Start: b.Start.In(ownerLocation), End: end.In(ownerLocation), EventType: t, Name: b.Name, Email: b.Email, Phone: b.Phone, Comment: b.Comment,
 	}, nil
 }
 

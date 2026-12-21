@@ -50,8 +50,13 @@ export function validateWorkingTime(values: WorkingTimeInput): FieldErrors<Worki
   return errors
 }
 
-// What the booking form holds: the chosen slot's start and the guest's fields, an empty comment for none
+// What the booking form holds: the chosen slot's start and the guest's fields, empty phone and comment for none
 export type BookingValues = Required<BookingInput>
+
+// The phone rules match backend/validate.go: up to 30 characters, allowed symbols and at least 5 digits
+function validPhone(s: string) {
+  return [...s].length <= 30 && /^[0-9 +()-]+$/.test(s) && (s.match(/[0-9]/g)?.length ?? 0) >= 5
+}
 
 // The browser's (WHATWG) email rule, with at least two domain labels
 const email =
@@ -67,6 +72,10 @@ export function validateBooking(values: BookingValues): FieldErrors<BookingValue
   const address = values.email.trim()
   if (address.length > 254 || !email.test(address)) {
     errors.email = 'Введите email вида name@example.com'
+  }
+  const phone = values.phone.trim()
+  if (phone !== '' && !validPhone(phone)) {
+    errors.phone = 'Введите телефон, например +1 555 123-4567'
   }
   // Empty is no comment
   if ([...values.comment.trim()].length > 500) {

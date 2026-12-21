@@ -45,7 +45,7 @@ function AllTypesLink() {
   )
 }
 
-const noBooking: BookingValues = { start: '', name: '', email: '', comment: '' }
+const noBooking: BookingValues = { start: '', name: '', email: '', phone: '', comment: '' }
 
 // Replaces the whole page; the path stays, so Layout does not move the focus and the screen does
 function Confirmation({ booking, onBookAgain }: { booking: Booking; onBookAgain: () => void }) {
@@ -64,6 +64,7 @@ function Confirmation({ booking, onBookAgain }: { booking: Booking; onBookAgain:
         <Text>
           {booking.name}, {booking.email}
         </Text>
+        {booking.phone && <Text>{booking.phone}</Text>}
       </Stack>
       <Button mt="lg" onClick={onBookAgain}>
         Записаться ещё
@@ -244,6 +245,15 @@ export default function BookingPage() {
                 value={form.values.email}
                 onChange={(event) => form.setField('email', event.currentTarget.value)}
                 error={form.errors.email}
+              />
+              <TextInput
+                label="Телефон"
+                description="Необязательно. Например, +1 555 123-4567"
+                autoComplete="tel"
+                inputMode="tel"
+                value={form.values.phone}
+                onChange={(event) => form.setField('phone', event.currentTarget.value)}
+                error={form.errors.phone}
               />
               <Textarea
                 label="Комментарий"

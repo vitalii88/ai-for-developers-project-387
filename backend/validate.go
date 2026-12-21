@@ -54,10 +54,17 @@ func validateEventType(t api.EventType) (api.EventType, map[string]string) {
 	return t, fields
 }
 
-// An empty comment becomes none; whether start gives a slot needs the database, so the handler checks it
+// An empty comment or phone becomes none; whether start gives a slot needs the database, so the handler checks it
 func validateBooking(b api.BookingInput) (api.BookingInput, map[string]string) {
 	b.Name = trim(b.Name)
 	b.Email = trim(b.Email)
+	if b.Phone != nil {
+		phone := trim(*b.Phone)
+		b.Phone = &phone
+		if phone == "" {
+			b.Phone = nil
+		}
+	}
 	if b.Comment != nil {
 		comment := trim(*b.Comment)
 		b.Comment = &comment
@@ -74,11 +81,30 @@ func validateBooking(b api.BookingInput) (api.BookingInput, map[string]string) {
 	if len(b.Email) > 254 || !email.MatchString(b.Email) {
 		fields["email"] = "Введите email вида name@example.com"
 	}
+	if b.Phone != nil && !validPhone(*b.Phone) {
+		fields["phone"] = "Введите телефон, например +1 555 123-4567"
+	}
 	if b.Comment != nil && !textFits(*b.Comment, 500) {
 		fields["comment"] = "Комментарий — до 500 символов"
 	}
 	return b, fields
 }
+
+// The phone rules match frontend/src/validation.ts: up to 30 characters, allowed symbols and at least 5 digits
+func validPhone(s string) bool {
+	if utf8.RuneCountInString(s) > 30 || !phoneChars.MatchString(s) {
+		return false
+	}
+	digits := 0
+	for _, r := range s {
+		if r >= '0' && r <= '9' {
+			digits++
+		}
+	}
+	return digits >= 5
+}
+
+var phoneChars = regexp.MustCompile(`^[0-9 +()-]+$`)
 
 // The browser's (WHATWG) email rule, with at least two domain labels; a backtick is in it, so it is not a raw string
 var email = regexp.MustCompile("^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(\\.[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+$")
