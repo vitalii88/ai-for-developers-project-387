@@ -13,3 +13,7 @@ The skills speak in terms of five canonical triage roles. This file maps those r
 When a skill mentions a role (e.g. "apply the AFK-ready triage label"), use the corresponding label string from this table.
 
 Edit the "Label in our tracker" column to match whatever vocabulary you actually use.
+
+## Automatic triage
+
+`.github/workflows/opencode-triage.yml` analyses every issue the repository owner opens. It skips an issue that is opened with a `ready-for-*` label (specs and tickets from `/to-spec` and `/to-tickets`) or a `wayfinder:*` label. It reads only the labels the issue is opened with, so pass them to `gh issue create --label`, do not add them afterwards.
