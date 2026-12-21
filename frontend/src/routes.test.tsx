@@ -765,7 +765,7 @@ test('the success screen replaces the page and shows what the server saved, in N
   expect(screen.queryByRole('button', { name: monday })).toBeNull()
 })
 
-test('the confirmation shows the phone as plain text without a tel link, and without phone there is no such row', async () => {
+test('the confirmation shows the phone as plain text without a tel link', async () => {
   const withPhone: Booking = { ...booked, phone: '+1 555 123-4567' }
   serveBookingForm(() => Response.json(withPhone, { status: 201 }), window14AfterBooking)
   await chooseLateSlot()
@@ -1088,5 +1088,27 @@ test('an upcoming booking card shows the phone next to the email as a tel link w
   expect(within(cards[1]).getByRole('link', { name: '8 (999) 123-45-67' }).getAttribute('href')).toBe('tel:89991234567')
   expect(cards[0].textContent).toBe(
     'Знакомство, 30 мин' + 'понедельник, 14 декабря' + '23:30–00:00' + 'Анна' + 'anna@example.com' + '+1 (555) 123-45-67' + 'Обсудить проект.',
+  )
+})
+
+test('an upcoming booking card keeps a leading plus only when it comes before the first digit in the tel link', async () => {
+  const plusBeforeDigit: Booking = { ...booked, name: 'Анна', phone: '(+7) 999 123-45-67' }
+  const plusAfterDigit: Booking = {
+    ...booked,
+    start: '2026-12-15T09:00:00-05:00',
+    end: '2026-12-15T09:30:00-05:00',
+    name: 'Борис',
+    email: 'boris@example.com',
+    phone: '8 999 +123-45-67',
+  }
+  respond(200, [plusBeforeDigit, plusAfterDigit])
+  renderAt('/admin')
+
+  const cards = await screen.findAllByRole('listitem')
+  expect(within(cards[0]).getByRole('link', { name: '(+7) 999 123-45-67' }).getAttribute('href')).toBe(
+    'tel:+79991234567',
+  )
+  expect(within(cards[1]).getByRole('link', { name: '8 999 +123-45-67' }).getAttribute('href')).toBe(
+    'tel:89991234567',
   )
 })
