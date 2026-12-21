@@ -1,4 +1,4 @@
-# 2026.11.x fails the GitHub attestation check for rumdl; CI pins the same version in check.yml and audit.yml
+# 2026.11.x fails the GitHub attestation check for rumdl; CI pins the same version in check.yml, audit.yml and opencode.yml
 min_version = "2026.12.4"
 
 [settings]

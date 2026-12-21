@@ -19,6 +19,10 @@ local linters = new Mapping<String, Step> {
     exclude = hexletFiles + List("frontend/src/client/**", "backend/api/**", "**/node_modules/**")
     check = "scripts/check-one-line-comments.sh {{files}}"
   }
+  ["oc-limit"] = new Step {
+    glob = List(".github/workflows/opencode.yml", "scripts/test-oc-limit.sh")
+    check = "scripts/test-oc-limit.sh"
+  }
   ["golangci-lint"] = Builtins.golangci_lint
   // node_modules is per worktree, so frontend steps wait for it and a fresh worktree installs instead of failing
   ["deps"] = new Step {
