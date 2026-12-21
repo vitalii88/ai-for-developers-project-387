@@ -4,10 +4,10 @@ import BookedSlot from './BookedSlot'
 import type { Booking } from './client'
 import MainHeading from './MainHeading'
 
-// Tel addresses keep only digits and a leading plus; the visible text stays as the guest entered it
+// Tel addresses keep only digits and a plus before the first digit; the visible text stays as the guest entered it
 function telHref(phone: string) {
   const digits = phone.replace(/\D/g, '')
-  return `tel:${phone.startsWith('+') ? '+' : ''}${digits}`
+  return `tel:${/^[^0-9]*\+/.test(phone) ? '+' : ''}${digits}`
 }
 
 export default function UpcomingBookingsPage() {
