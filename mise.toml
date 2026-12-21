@@ -56,7 +56,8 @@ run = "hk install --mise"
 [tasks.check]
 description = "Run every check; CI runs exactly this"
 depends = ["deps"]
-run = "hk check --all"
+# Every failure in one run: a repeated check costs minutes, and the agent on GitHub pays for each step
+run = "hk check --all --no-fail-fast"
 
 [tasks.check-image]
 description = "Build the Docker image, run it and check its answers; needs a Docker daemon, so mise run check leaves it out"
