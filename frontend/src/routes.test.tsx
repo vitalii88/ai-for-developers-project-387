@@ -778,7 +778,7 @@ test('the confirmation shows the phone as plain text without a tel link, and wit
   expect(screen.getAllByRole('link').some((link) => link.getAttribute('href')?.startsWith('tel:'))).toBe(false)
 })
 
-test('the confirmation without a phone keeps its former text and has no tel link', async () => {
+test('the confirmation without a phone keeps its former text, has no phone row and has no tel link', async () => {
   serveBookingForm(() => Response.json(booked, { status: 201 }), window14AfterBooking)
   await chooseLateSlot()
   fillGuest('Анна', 'anna@example.com', 'Обсудить проект.')
@@ -786,6 +786,7 @@ test('the confirmation without a phone keeps its former text and has no tel link
 
   await screen.findByRole('heading', { level: 1, name: 'Запись подтверждена. До встречи!' })
   screen.getByText('Анна, anna@example.com')
+  expect(screen.queryAllByText(/^$/, { selector: 'p' })).toEqual([])
   expect(screen.getAllByRole('link').some((link) => link.getAttribute('href')?.startsWith('tel:'))).toBe(false)
 })
 
@@ -950,7 +951,7 @@ test.each([
     daysAfter,
   )
   await chooseLateSlot()
-  fillGuest('Анна', 'anna@example.com', 'Обсудить проект.')
+  fillGuest('Анна', 'anna@example.com', 'Обсудить проект.', '+1 555 123-4567')
 
   fireEvent.click(button('Записаться'))
 
@@ -962,11 +963,13 @@ test.each([
   expect(screen.queryByText('Сообщение сервера')).toBeNull()
   // No failed-send alert next to it
   expect(screen.getAllByRole('alert').map((alert) => alert.textContent)).toEqual([message])
+  expect(fieldValue('Телефон')).toBe('+1 555 123-4567')
 
   // Another slot: the form still has what the guest typed, and the message has done its job
   fireEvent.click(button('09:30 – 10:00, Свободно'))
   expect(fieldValue('Имя')).toBe('Анна')
   expect(fieldValue('Email')).toBe('anna@example.com')
+  expect(fieldValue('Телефон')).toBe('+1 555 123-4567')
   expect(fieldValue('Комментарий')).toBe('Обсудить проект.')
   expect(screen.queryByRole('alert')).toBeNull()
 })
