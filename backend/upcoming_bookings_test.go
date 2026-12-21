@@ -1,8 +1,10 @@
 package main
 
 import (
+	"database/sql"
 	"net/http"
 	"net/http/httptest"
+	"path/filepath"
 	"reflect"
 	"sync/atomic"
 	"testing"
@@ -68,5 +70,70 @@ func TestABookingIsUpcomingUntilItEnds(t *testing.T) {
 				t.Fatalf("upcoming bookings %+v, want %+v", got, tc.want)
 			}
 		})
+	}
+}
+
+func TestUpcomingBookingsReturnPhoneOnlyForBookingsWithIt(t *testing.T) {
+	srv, _ := startServer(t, t.TempDir())
+	post(t, bookingsURL(srv, "intro-call"),
+		`{"start": "`+monday("10:00")+`", "name": "Анна", "email": "anna@example.com", "phone": "  +1 555 123-4567  "}`,
+		http.StatusCreated, &booking{})
+	bookAt(t, srv, "intro-call", monday("11:00"))
+
+	phone := "+1 555 123-4567"
+	want := []booking{
+		{Start: monday("10:00"), End: monday("10:30"), EventType: introCall, Name: "Анна", Email: "anna@example.com", Phone: &phone},
+		{Start: monday("11:00"), End: monday("11:30"), EventType: introCall, Name: "Анна", Email: "anna@example.com"},
+	}
+	if got := upcomingBookings(t, srv); !reflect.DeepEqual(got, want) {
+		t.Fatalf("upcoming bookings %+v, want %+v", got, want)
+	}
+}
+
+func TestMigrationKeepsOldBookingsWithoutPhoneAndStoresNewOnesWithPhone(t *testing.T) {
+	dir := t.TempDir()
+	old, err := sql.Open("sqlite", "file:"+filepath.Join(dir, "app.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"migrations/0001_event_types.sql", "migrations/0002_working_time.sql", "migrations/0003_bookings.sql"} {
+		schema, err := migrations.ReadFile(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := old.Exec(string(schema)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := old.Exec("PRAGMA user_version = 3"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := old.Exec(`INSERT INTO event_types (id, title, description, duration_minutes) VALUES (?, ?, ?, ?)`,
+		introCall.Id, introCall.Title, introCall.Description, introCall.DurationMinutes); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := old.Exec(`INSERT INTO working_time (id, days, from_time, to_time) VALUES (1, '["mon","tue","wed","thu","fri"]', '09:00', '18:00')`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := old.Exec(`INSERT INTO bookings (start_time, end_time, event_type_id, name, email, comment) VALUES (?, ?, 'intro-call', 'Старый гость', 'old@example.com', NULL)`,
+		testNow.Add(2*time.Hour).Unix(), testNow.Add(150*time.Minute).Unix()); err != nil {
+		t.Fatal(err)
+	}
+	if err := old.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	srv, _ := startServer(t, dir)
+	post(t, bookingsURL(srv, "intro-call"),
+		`{"start": "`+monday("11:00")+`", "name": "Новый гость", "email": "new@example.com", "phone": "+1 555 123-4567"}`,
+		http.StatusCreated, &booking{})
+
+	phone := "+1 555 123-4567"
+	want := []booking{
+		{Start: "2026-12-14T10:00:00-05:00", End: "2026-12-14T10:30:00-05:00", EventType: introCall, Name: "Старый гость", Email: "old@example.com"},
+		{Start: monday("11:00"), End: monday("11:30"), EventType: introCall, Name: "Новый гость", Email: "new@example.com", Phone: &phone},
+	}
+	if got := upcomingBookings(t, srv); !reflect.DeepEqual(got, want) {
+		t.Fatalf("upcoming bookings %+v, want %+v", got, want)
 	}
 }

@@ -114,6 +114,10 @@ model BookingInput {
   @pattern("^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(\\.[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+$")
   email: string;
 
+  @doc("Необязательный телефон. Пустой или из одних пробелов считается отсутствующим. Пробелы по краям обрезаются, длина считается после обрезки.")
+  @maxLength(30)
+  phone?: string;
+
   @doc("Пустой или из одних пробелов считается отсутствующим.")
   @maxLength(500)
   comment?: string;
@@ -126,6 +130,9 @@ model Booking {
   eventType: EventType;
   name: string;
   email: string;
+
+  @doc("Нет телефона — нет поля.")
+  phone?: string;
 
   @doc("Нет комментария — нет поля.")
   comment?: string;

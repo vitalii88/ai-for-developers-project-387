@@ -15,6 +15,7 @@
     "booking": {
       "name": "Анна",
       "email": "anna@example.com",
+      "phone": "",
       "comment": ""
     }
   },
@@ -123,6 +124,17 @@
     { "form": "booking", "field": "email", "value": "anna@example..com", "result": "Введите email вида name@example.com" },
     { "form": "booking", "field": "email", "value": "anna@example.com.", "result": "Введите email вида name@example.com" },
     { "form": "booking", "field": "email", "value": "anna@exa_mple.com", "result": "Введите email вида name@example.com" },
+
+    { "form": "booking", "field": "phone", "value": "", "result": "ok" },
+    { "form": "booking", "field": "phone", "value": "   ", "result": "ok" },
+    { "form": "booking", "field": "phone", "value": "+1 555 123-4567", "result": "ok" },
+    { "form": "booking", "field": "phone", "value": "8 (999) 123-45-67", "result": "ok" },
+    { "form": "booking", "field": "phone", "value": "  +1 555 123-4567  ", "result": "ok" },
+    { "form": "booking", "field": "phone", "value": "1", "repeat": 30, "result": "ok" },
+    { "form": "booking", "field": "phone", "value": "1", "repeat": 31, "result": "Введите телефон, например +1 555 123-4567" },
+    { "form": "booking", "field": "phone", "value": "+7 (999) abc-45-67", "result": "Введите телефон, например +1 555 123-4567" },
+    { "form": "booking", "field": "phone", "value": "+1 555 123-4567!", "result": "Введите телефон, например +1 555 123-4567" },
+    { "form": "booking", "field": "phone", "value": "12-34", "result": "Введите телефон, например +1 555 123-4567" },
 
     { "form": "booking", "field": "comment", "value": "", "result": "ok" },
     { "form": "booking", "field": "comment", "value": " \n ", "result": "ok" },

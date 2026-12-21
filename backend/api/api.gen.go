@@ -66,7 +66,10 @@ type Booking struct {
 	End       time.Time `json:"end"`
 	EventType EventType `json:"eventType"`
 	Name      string    `json:"name"`
-	Start     time.Time `json:"start"`
+
+	// Phone Нет телефона — нет поля.
+	Phone *string   `json:"phone,omitempty"`
+	Start time.Time `json:"start"`
 }
 
 // BookingInput Данные гостя и выбранный слот. Пробелы по краям полей обрезаются, длина считается после обрезки.
@@ -77,6 +80,9 @@ type BookingInput struct {
 	// Email Домен не меньше чем из двух частей; кириллица не принимается, регистр сохраняется.
 	Email string `json:"email"`
 	Name  string `json:"name"`
+
+	// Phone Необязательный телефон. Пустой или из одних пробелов считается отсутствующим. Пробелы по краям обрезаются, длина считается после обрезки.
+	Phone *string `json:"phone,omitempty"`
 
 	// Start Начало слота из окна записи, с любой поправкой RFC 3339. Не начало слота — code slot_unavailable.
 	Start time.Time `json:"start"`
