@@ -2,6 +2,7 @@ package main
 
 import (
 	"database/sql"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -88,6 +89,13 @@ func TestUpcomingBookingsReturnPhoneOnlyForBookingsWithIt(t *testing.T) {
 	if got := upcomingBookings(t, srv); !reflect.DeepEqual(got, want) {
 		t.Fatalf("upcoming bookings %+v, want %+v", got, want)
 	}
+
+	// The booking type reads "phone": null as no phone, so look at the raw fields
+	var raw []map[string]json.RawMessage
+	request(t, http.MethodGet, srv.URL+"/api/upcoming-bookings", http.StatusOK, &raw)
+	if p, ok := raw[1]["phone"]; ok {
+		t.Fatalf("phone %s, want no phone field", p)
+	}
 }
 
 func TestMigrationKeepsOldBookingsWithoutPhoneAndStoresNewOnesWithPhone(t *testing.T) {
@@ -115,8 +123,11 @@ func TestMigrationKeepsOldBookingsWithoutPhoneAndStoresNewOnesWithPhone(t *testi
 	if _, err := old.Exec(`INSERT INTO working_time (id, days, from_time, to_time) VALUES (1, '["mon","tue","wed","thu","fri"]', '09:00', '18:00')`); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := old.Exec(`INSERT INTO bookings (start_time, end_time, event_type_id, name, email, comment) VALUES (?, ?, 'intro-call', 'Старый гость', 'old@example.com', NULL)`,
-		testNow.Add(2*time.Hour).Unix(), testNow.Add(150*time.Minute).Unix()); err != nil {
+	if _, err := old.Exec(`INSERT INTO bookings (start_time, end_time, event_type_id, name, email, comment) VALUES
+		(?, ?, 'intro-call', 'Старый гость', 'old@example.com', NULL),
+		(?, ?, 'intro-call', 'Старый гость', 'old@example.com', 'Обсудить проект.')`,
+		testNow.Add(2*time.Hour).Unix(), testNow.Add(150*time.Minute).Unix(),
+		testNow.Add(150*time.Minute).Unix(), testNow.Add(3*time.Hour).Unix()); err != nil {
 		t.Fatal(err)
 	}
 	if err := old.Close(); err != nil {
@@ -128,9 +139,10 @@ func TestMigrationKeepsOldBookingsWithoutPhoneAndStoresNewOnesWithPhone(t *testi
 		`{"start": "`+monday("11:00")+`", "name": "Новый гость", "email": "new@example.com", "phone": "+1 555 123-4567"}`,
 		http.StatusCreated, &booking{})
 
-	phone := "+1 555 123-4567"
+	phone, comment := "+1 555 123-4567", "Обсудить проект."
 	want := []booking{
-		{Start: "2026-12-14T10:00:00-05:00", End: "2026-12-14T10:30:00-05:00", EventType: introCall, Name: "Старый гость", Email: "old@example.com"},
+		{Start: monday("10:00"), End: monday("10:30"), EventType: introCall, Name: "Старый гость", Email: "old@example.com"},
+		{Start: monday("10:30"), End: monday("11:00"), EventType: introCall, Name: "Старый гость", Email: "old@example.com", Comment: &comment},
 		{Start: monday("11:00"), End: monday("11:30"), EventType: introCall, Name: "Новый гость", Email: "new@example.com", Phone: &phone},
 	}
 	if got := upcomingBookings(t, srv); !reflect.DeepEqual(got, want) {
