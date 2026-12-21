@@ -107,10 +107,9 @@ docker run --rm -p 8080:8080 call-booking
 
 Посмотрите лог прогона `opencode` на вкладке Actions. Частые ошибки:
 
-- `Model unavailable` — проверьте баланс и API › Models в [opencode.ai/console](https://opencode.ai/console).
-- `Reconnect OpenCode Console` — выпустите ключ заново.
-- `401` — ключ истёк или отозван.
-- `402` — закончились деньги.
+- `Model unavailable` — проверьте, что секрет `OPENCODE_API_KEY` задан, на балансе есть деньги и модель включена в API › Models на [opencode.ai/console](https://opencode.ai/console).
+- `Reconnect OpenCode Console` и `401` — выпустите новый ключ и замените значение секрета `OPENCODE_API_KEY`.
+- `402` — пополните баланс в Billing.
 
 ---
 
