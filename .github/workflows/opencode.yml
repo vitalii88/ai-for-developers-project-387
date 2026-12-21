@@ -108,10 +108,6 @@ jobs:
         timeout-minutes: 3
         run: npm install --global @opencode/cli@2.5.1 # jactionlint ignore=adhoc-packages
 
-      # The binary comes from a postinstall script, so a broken install fails here and not inside the agent step
-      - name: Check OpenCode
-        run: opencode --version
-
       # The skills of the first project, v1.3.1 like the local plugin, by commit because a tag can move; into ~/.agents/skills
       - name: Install skills
         timeout-minutes: 3
@@ -127,6 +123,10 @@ jobs:
       - name: Install project dependencies
         run: mise run deps && mise exec -- npx --no -- playwright install --with-deps chromium
         working-directory: frontend
+
+      # The binary comes from a postinstall script, so a broken install fails here and not inside the agent step; after mise, which changes PATH
+      - name: Check OpenCode
+        run: opencode --version
 
       # Not hk install: it also adds pre-push, which repeats every test
       - name: Install the commit-msg hook

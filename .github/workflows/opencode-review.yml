@@ -36,6 +36,7 @@ jobs:
     steps:
       # A re-run may be about a version that is no longer the head: gh would show the new code under the old SHA
       - name: Refuse an outdated version
+        if: github.run_attempt > 1
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           NUMBER: ${{ github.event.pull_request.number }}
