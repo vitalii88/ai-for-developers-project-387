@@ -19,6 +19,10 @@ local linters = new Mapping<String, Step> {
     exclude = hexletFiles + List("frontend/src/client/**", "backend/api/**", "**/node_modules/**")
     check = "scripts/check-one-line-comments.sh {{files}}"
   }
+  ["oc-limit"] = new Step {
+    glob = List(".github/workflows/opencode.yml", "scripts/test-oc-limit.sh")
+    check = "scripts/test-oc-limit.sh"
+  }
   ["golangci-lint"] = Builtins.golangci_lint
   // node_modules is per worktree, so frontend steps wait for it and a fresh worktree installs instead of failing
   ["deps"] = new Step {
@@ -106,7 +110,7 @@ hooks {
       }
     }
   }
-  // Needs the network and changes without a commit, so it runs weekly in CI and not on every push
+  // Needs the network and changes without a commit, so it runs weekly in CI and not on every pull request
   ["audit"] {
     steps {
       // Generators write the links in generated code, so a broken one there is not ours to fix

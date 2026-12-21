@@ -1,4 +1,4 @@
-# 2026.11.x fails the GitHub attestation check for rumdl; CI pins the same version in check.yml and audit.yml
+# 2026.11.x fails the GitHub attestation check for rumdl; CI pins the same version in check.yml, audit.yml and opencode.yml
 min_version = "2026.12.4"
 
 [settings]
@@ -10,6 +10,7 @@ go = "1.27.4" # the Dockerfile pins the same version
 golangci-lint = "2.15.0"
 hk = "2.15.0"
 jactionlint = "2.7.1"
+jq = "1.8.2" # scripts/test-oc-limit.sh
 lychee = "0.24.2"
 node = "26.14.0" # commitlint and the frontend; the Dockerfile pins the same version
 osv-scanner = "2.7.1"
