@@ -30,7 +30,7 @@ jobs:
         with:
           node-version: 24.x
 
-      # The same line as in opencode.yml and opencode-review.yml, change them together; the reason for the ignore is there too
+      # Why the ignore: no lock file covers a global install, but the version is exact and so are its only dependencies, platform builds; same line in opencode.yml and opencode-review.yml
       - name: Install OpenCode
         timeout-minutes: 3
         run: npm install --global @opencode/cli@2.5.1 # jactionlint ignore=adhoc-packages
