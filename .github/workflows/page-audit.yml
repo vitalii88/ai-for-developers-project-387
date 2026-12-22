@@ -28,7 +28,6 @@ jobs:
       APP_SOURCE: сборка ветки main первого проекта, vitalii88/ai-for-developers-project-386, потому что Render ещё не подключён к этому репозиторию
       # With the attempt, so a re-run checks its own journal entry and not the one of an earlier attempt
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}
-      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -100,6 +99,8 @@ jobs:
       # Created with GITHUB_TOKEN, so the issue starts no automatic triage
       - name: Find or create the journal
         id: journal
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           key="Ключ аудита: page-audit journal"
           number=$(gh issue list --repo "$GITHUB_REPOSITORY" --label audit --state open --limit 200 --json number,body \
@@ -119,6 +120,7 @@ jobs:
       - name: Record no data
         if: steps.summary.outputs.status == 'no-data'
         env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           JOURNAL: ${{ steps.journal.outputs.number }}
         run: |
           reason=$(jq -r .noData "$RUNNER_TEMP/lighthouse/summary.json")
@@ -148,8 +150,9 @@ jobs:
         timeout-minutes: 10
         env:
           OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           JOURNAL: ${{ steps.journal.outputs.number }}
-          # The last matching rule wins: the agent reads the code and runs four gh issue commands; the characters that chain a command, expand a variable or read a file are denied
+          # The last matching rule wins, checked on each command the shell scanner finds: the agent reads the code and runs four gh issue commands, never expands a variable or posts a file
           OPENCODE_CONFIG_CONTENT: |
             {"agents": {"auditor": {"mode": "primary", "permissions": [
               {"action": "*", "resource": "*", "effect": "deny"},
@@ -162,11 +165,6 @@ jobs:
               {"action": "shell", "resource": "gh issue comment *", "effect": "allow"},
               {"action": "shell", "resource": "*$*", "effect": "deny"},
               {"action": "shell", "resource": "*`*", "effect": "deny"},
-              {"action": "shell", "resource": "*<*", "effect": "deny"},
-              {"action": "shell", "resource": "*>*", "effect": "deny"},
-              {"action": "shell", "resource": "*|*", "effect": "deny"},
-              {"action": "shell", "resource": "*;*", "effect": "deny"},
-              {"action": "shell", "resource": "*&*", "effect": "deny"},
               {"action": "shell", "resource": "*--body-file*", "effect": "deny"},
               {"action": "shell", "resource": "* -F*", "effect": "deny"}
             ]}}}
@@ -192,9 +190,9 @@ jobs:
           Write in Russian: the date, the address and build, the four scores, the new findings with links to the issues you created,
           the known findings with links to their issues, the findings left without an issue because of the limit,
           the otherFailed checks as one short list, Новых находок нет when there is no new finding, and the run link $RUN_URL written out in full.
-          Run one gh command at a time and put the title and the body in double quotes. Other commands are denied, and so is any command
-          with a dollar sign, a backtick, an angle bracket, a pipe, a semicolon or an ampersand, so leave these characters out of the text.
-          Name HTML tags and code in words, for example тег meta с атрибутом name со значением description, and put no double quotes inside the text.
+          Run one gh command at a time and put the title and the body in double quotes, with real line breaks and not backslash-n.
+          Other commands are denied, and so is any command with a dollar sign or a backtick, so leave these characters out of the text,
+          and put no double quotes inside it: write a tag such as meta name=description without them.
           Summary:
           $summary
           " < /dev/null
@@ -203,6 +201,7 @@ jobs:
       - name: Check the journal entry
         if: ${{ !cancelled() && steps.summary.outputs.status == 'ok' && steps.journal.outputs.number != '' }}
         env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           JOURNAL: ${{ steps.journal.outputs.number }}
           AGENT: ${{ steps.agent.outcome }}
         run: |
