@@ -26,7 +26,8 @@ jobs:
       APP_URL: ${{ vars.APP_URL }}
       # Render still builds the first project; change this line when the service moves to this repository
       APP_SOURCE: сборка ветки main первого проекта, vitalii88/ai-for-developers-project-386, потому что Render ещё не подключён к этому репозиторию
-      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      # With the attempt, so a re-run checks its own journal entry and not the one of an earlier attempt
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
