@@ -78,14 +78,19 @@ jobs:
             exit 0
           fi
           # A finding fails a check that counts in a category score; measurements swing between runs, so they go to otherFailed with the weightless advice
-          jq '([.categories[].auditRefs[] | select(.weight > 0) | .id]) as $scored
+          if jq 'if (.categories | length) == 0 or (.audits | length) == 0 then error("no categories or audits") else . end
+            | ([.categories[].auditRefs[] | select(.weight > 0) | .id]) as $scored
             | [.audits[] | select(.score != null and .score < 0.9)] as $failed
             | [$failed[] | select(.score == 0 and .scoreDisplayMode != "numeric" and (.id | IN($scored[])))] as $findings
             | {url: .finalDisplayedUrl, lighthouse: .lighthouseVersion, scores: (.categories | map_values(.score)),
               findings: [$findings[] | {key: "page-audit \(.id) /", id, title, displayValue}],
               otherFailed: [$failed[] | select(.id | IN($findings[].id) | not) | {id, title, score, displayValue}]}' \
-            "$report" > "$summary"
-          echo "status=ok" >> "$GITHUB_OUTPUT"
+            "$report" > "$summary"; then
+            echo "status=ok" >> "$GITHUB_OUTPUT"
+          else
+            jq -n '{noData: "отчёт не разобран: Lighthouse оставил JSON без ожидаемой структуры, подробности в логе прогона"}' > "$summary"
+            echo "status=no-data" >> "$GITHUB_OUTPUT"
+          fi
 
       # The issues keep the conclusion; the artifact expires
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
