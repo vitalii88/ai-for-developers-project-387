@@ -1,6 +1,6 @@
 name: page-audit
 
-# Lighthouse checks the main page of the deployed app, and the OpenCode agent opens an issue for each new finding; specification #23
+# Lighthouse checks the main page of the deployed app, and the OpenCode agent opens an issue for each new finding; README.md, section «Аудит страниц по расписанию»
 on:
   schedule:
     # Weekly: the app at APP_URL changes only with a manual deploy, and every run pays for the model
