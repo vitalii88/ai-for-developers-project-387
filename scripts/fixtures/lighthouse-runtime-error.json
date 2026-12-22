@@ -1,0 +1,26 @@
+{
+  "lighthouseVersion": "13.9.1",
+  "finalDisplayedUrl": "chrome-error://chromewebdata/",
+  "runtimeError": {
+    "code": "CHROME_INTERSTITIAL_ERROR",
+    "message": "Chrome prevented page load with an interstitial. Make sure you are testing the correct URL and that the server is properly responding to all requests."
+  },
+  "categories": {
+    "performance": {
+      "title": "Performance",
+      "score": null
+    },
+    "accessibility": {
+      "title": "Accessibility",
+      "score": null
+    },
+    "best-practices": {
+      "title": "Best Practices",
+      "score": null
+    },
+    "seo": {
+      "title": "SEO",
+      "score": null
+    }
+  }
+}
