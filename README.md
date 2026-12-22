@@ -82,6 +82,34 @@ docker run --rm -p 8080:8080 call-booking
 
 Вход по OAuth из Claude Code не работает: Claude Code сообщает, что сервер авторизации Render не поддерживает динамическую регистрацию клиента. Без ключа Render можно подключить через claude.ai: в `/mcp` есть пункт «Connect on claude.ai».
 
+## Проверки и выпуски
+
+Эти три воркфлоу модель не вызывают. Прогоны видны на вкладке Actions под именем воркфлоу.
+
+### CI
+
+Воркфлоу `check`, файл `.github/workflows/check.yml`.
+
+- **Событие:** каждый pull request и push в `main` (`pull_request`, `push`). Push в ветку без PR проверок не запускает. Новый push в ту же ветку или PR отменяет прежний прогон.
+- **Задания:** `check` выполняет `mise run check`: тесты Go, Vitest и Playwright, линтеры, поиск секретов в коде и истории, формат сообщений коммитов и сверку сгенерированного кода с контрактом. `image` собирает Docker-образ, запускает его и проверяет ответы (`mise run check-image`). `browser` идёт только в PR, он описан в разделе «Браузерная проверка PR».
+- **Обязательность:** правило репозитория для `main` требует зелёных `check`, `image` и `browser`. Исключений у правила нет: обойти его можно, только изменив само правило.
+
+### Выпуски
+
+Воркфлоу `release-please`, файл `.github/workflows/release-please.yml`.
+
+- **Событие:** push в `main`, то есть каждый мёрж.
+- **Назначение:** release-please читает сообщения Conventional Commits с прошлого выпуска и открывает или обновляет release-PR: новая версия в `version.txt` и записи в `CHANGELOG.md`. Мёрж release-PR ставит тег и публикует выпуск на странице Releases.
+- **Проверки release-PR:** его открывает GitHub Actions, и прогоны на нём, в том числе `check`, ждут одобрения владельца на странице PR. Одобрение нужно после каждого обновления release-PR.
+
+### Аудит зависимостей и ссылок
+
+Воркфлоу `audit`, файл `.github/workflows/audit.yml`.
+
+- **Событие:** `schedule` раз в неделю, в понедельник около 06:00 UTC (GitHub может запустить позже), и `workflow_dispatch`: кнопка Run workflow или `gh workflow run audit.yml --ref main`.
+- **Назначение:** `mise run audit`: lychee проверяет ссылки, osv-scanner — известные уязвимости зависимостей. Результат меняется без коммитов, поэтому аудит идёт по расписанию, а не на каждый PR.
+- **Результаты:** issue он не создаёт. Находку показывает красный прогон, подробности в его логе.
+
 ## Агент в GitHub
 
 Воркфлоу `.github/workflows/opencode.yml` запускает агента [OpenCode](https://opencode.ai/docs/) в GitHub Actions по команде из комментария.
@@ -207,6 +235,10 @@ docker run --rm -p 8080:8080 call-booking
 - `Model unavailable` — проверьте, что секрет `OPENCODE_API_KEY` задан, на балансе есть деньги и модель включена в API › Models на [opencode.ai/console](https://opencode.ai/console).
 - `Reconnect OpenCode Console` и `401` — выпустите новый ключ и замените значение секрета `OPENCODE_API_KEY`.
 - `402` — пополните баланс в Billing.
+
+## Самооценка
+
+<!-- Текст владельца: личные выводы о фактической работе GitHub-агента -->
 
 ---
 
