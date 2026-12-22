@@ -28,6 +28,13 @@ expect() {
 
 expect "the real report has two findings" "$fixtures/lighthouse-report.json" ok \
   '[.findings[].id] == ["meta-description", "robots-txt"]'
+expect "each finding carries the key the agent looks for" "$fixtures/lighthouse-report.json" ok \
+  '[.findings[].key] == ["page-audit meta-description /", "page-audit robots-txt /"]'
+expect "the summary names the page and the Lighthouse version" "$fixtures/lighthouse-report.json" ok \
+  '.url == "https://call-booking-ziro.onrender.com/" and .lighthouse == "13.9.1"'
+jq '.audits["first-contentful-paint"].score = 0' "$fixtures/lighthouse-report.json" >"$tmp/slow.json"
+expect "a measurement scored 0 is still no finding" "$tmp/slow.json" ok \
+  '([.findings[].id] == ["meta-description", "robots-txt"]) and ([.otherFailed[].id] | contains(["first-contentful-paint"]))'
 expect "a measurement and weightless advice go apart from the findings" "$fixtures/lighthouse-report.json" ok \
   '[.otherFailed[].id] | contains(["first-contentful-paint", "unused-javascript"]) and (contains(["robots-txt"]) | not)'
 expect "a page that did not load is no data" "$fixtures/lighthouse-runtime-error.json" no-data \
