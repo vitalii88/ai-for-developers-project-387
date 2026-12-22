@@ -29,13 +29,13 @@ expect() {
 expect "the real report has two findings" "$fixtures/lighthouse-report.json" ok \
   '[.findings[].id] == ["meta-description", "robots-txt"]'
 expect "a measurement and weightless advice go apart from the findings" "$fixtures/lighthouse-report.json" ok \
-  '[.other[].id] | contains(["first-contentful-paint", "unused-javascript"]) and (contains(["robots-txt"]) | not)'
+  '[.otherFailed[].id] | contains(["first-contentful-paint", "unused-javascript"]) and (contains(["robots-txt"]) | not)'
 expect "a page that did not load is no data" "$fixtures/lighthouse-runtime-error.json" no-data \
   '(.noData | contains("CHROME_INTERSTITIAL_ERROR")) and (has("findings") | not)'
 expect "no report is no data" none no-data '.noData | contains("отчёта нет")'
 printf '{"lighthouseVersion": "13.9.1", "aud' >"$tmp/broken.json"
 expect "a report cut short is no data" "$tmp/broken.json" no-data '.noData | contains("отчёта нет")'
 jq '.audits |= map_values(if .score == null then . else .score = 1 end)' "$fixtures/lighthouse-report.json" >"$tmp/clean.json"
-expect "a report without failures has no findings" "$tmp/clean.json" ok '.findings == [] and .other == [] and .scores.seo == 0.82'
+expect "a report without failures has no findings" "$tmp/clean.json" ok '.findings == [] and .otherFailed == [] and .scores.seo == 0.82'
 
 exit $status
