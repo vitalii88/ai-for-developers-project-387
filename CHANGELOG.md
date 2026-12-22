@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.2.0](https://github.com/vitalii88/ai-for-developers-project-387/compare/v0.1.1...v0.2.0) (2026-12-22)
+
+
+### Features
+
+* add optional guest phone to booking ([569a47f](https://github.com/vitalii88/ai-for-developers-project-387/commit/569a47f4592c23ea0386abc6d4e3421d8624cd11)), refs [#10](https://github.com/vitalii88/ai-for-developers-project-387/issues/10)
+* optional guest phone in bookings and upcoming bookings ([259f391](https://github.com/vitalii88/ai-for-developers-project-387/commit/259f391b57494b901b5f4bb1b0218e7ea7c0bf29))
+* show guest phone in upcoming bookings ([84fd646](https://github.com/vitalii88/ai-for-developers-project-387/commit/84fd646b3ff6e27c6dd18832a04c241c2b36787f)), refs [#11](https://github.com/vitalii88/ai-for-developers-project-387/issues/11)
+
+
+### Bug Fixes
+
+* keep international plus in tel links ([e3302e6](https://github.com/vitalii88/ai-for-developers-project-387/commit/e3302e6379440b0a58f9b2b23422f5e810303ffa)), refs [#11](https://github.com/vitalii88/ai-for-developers-project-387/issues/11)
+
 ## [0.1.1](https://github.com/vitalii88/ai-for-developers-project-386/compare/v0.1.0...v0.1.1) (2026-12-16)
 
 
